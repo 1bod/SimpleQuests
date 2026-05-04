@@ -20,7 +20,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
@@ -94,7 +94,7 @@ public class QuestProgress {
         return list;
     }
 
-    public Collection<ResourceLocation> getCompletionID() {
+    public Collection<Identifier> getCompletionID() {
         if (this.base instanceof CompositeQuest)
             return Set.of(this.base.id, this.quest.id);
         return Set.of(this.base.id);
@@ -254,43 +254,43 @@ public class QuestProgress {
     }
 
     public void load(CompoundTag tag, PlayerQuestData data) {
-        DynamicOps<Tag> ops = data.getPlayer().getServer()
+        DynamicOps<Tag> ops = data.getPlayer().level().getServer()
                 .registryAccess().createSerializationContext(NbtOps.INSTANCE);
         if (tag.contains("DynamicQuest")) {
             try {
-                this.base = QuestBaseRegistry.CODEC.apply(QuestBaseRegistry.WITH_ID).parse(NbtOps.INSTANCE, tag.getCompound("DynamicQuest"))
+                this.base = QuestBaseRegistry.CODEC.apply(QuestBaseRegistry.WITH_ID).parse(NbtOps.INSTANCE, tag.getCompound("DynamicQuest").orElseThrow())
                         .mapError(e -> "Couldn't read dynamic quest " + e).getOrThrow();
             } catch (Exception ex) {
                 SimpleQuestsAPI.LOGGER.error("Couldn't reconstruct dynamic quest. Skipping");
                 throw new IllegalStateException();
             }
         } else {
-            this.base = QuestsManager.instance().getActualQuest(ResourceLocation.parse(tag.getString("Quest")), null);
+            String questId = tag.getStringOr("Quest", "");
+            this.base = QuestsManager.instance().getActualQuest(Identifier.parse(questId), null);
             if (this.base == null) {
-                SimpleQuestsAPI.LOGGER.error("Cant find quest with id {}. Skipping", tag.getString("Quest"));
+                SimpleQuestsAPI.LOGGER.error("Cant find quest with id {}. Skipping", questId);
                 throw new IllegalStateException();
             }
         }
-        this.questIndex = tag.getInt("QuestIndex");
+        this.questIndex = tag.getIntOr("QuestIndex", 0);
         this.quest = this.base.resolveToQuest(data.getPlayer(), this.questIndex);
         if (tag.contains("QuestEntries")) {
             ImmutableMap.Builder<String, ResolvedQuestTask> builder = new ImmutableMap.Builder<>();
-            CompoundTag entries = tag.getCompound("QuestEntries");
-            entries.getAllKeys().forEach(key -> builder.put(key, QuestEntryRegistry.RESOLVED_QUEST_ENTRY_CODEC.parse(ops, entries.getCompound(key))
+            CompoundTag entries = tag.getCompoundOrEmpty("QuestEntries");
+            entries.keySet().forEach(key -> builder.put(key, QuestEntryRegistry.RESOLVED_QUEST_ENTRY_CODEC.parse(ops, entries.getCompound(key).orElseThrow())
                     .mapError(e -> "Couldn't read quest entry " + e).getOrThrow()));
             this.questEntries = builder.build();
         } else {
             this.questEntries = this.quest.resolveTasks(data, this, this.questIndex);
         }
-        ListTag list = tag.getList("FinishedEntries", Tag.TAG_STRING);
-        list.forEach(t -> this.entries.add(t.getAsString()));
+        tag.getListOrEmpty("FinishedEntries").forEach(t -> t.asString().ifPresent(this.entries::add));
 
-        CompoundTag progressionTrackers = tag.getCompound("ProgressionTrackers");
-        progressionTrackers.getAllKeys().forEach(key -> {
-            CompoundTag trackers = progressionTrackers.getCompound(key);
-            ProgressionTrackerKey<?, ResolvedQuestTask> id = ProgressionTrackerRegistry.getKey(ResourceLocation.parse(key));
+        CompoundTag progressionTrackers = tag.getCompoundOrEmpty("ProgressionTrackers");
+        progressionTrackers.keySet().forEach(key -> {
+            CompoundTag trackers = progressionTrackers.getCompoundOrEmpty(key);
+            ProgressionTrackerKey<?, ResolvedQuestTask> id = ProgressionTrackerRegistry.getKey(Identifier.parse(key));
             Map<String, ProgressionTracker<?, ?>> t = this.progressionTrackers.computeIfAbsent(id, k -> new HashMap<>());
-            trackers.getAllKeys().forEach(entry -> this.loadTracker(id, t, entry, trackers));
+            trackers.keySet().forEach(entry -> this.loadTracker(id, t, entry, trackers));
         });
     }
 

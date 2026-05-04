@@ -16,7 +16,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.protocol.game.ClientboundSoundPacket;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
@@ -49,7 +49,7 @@ public class QuestGui extends ServerOnlyScreenHandler<QuestGui.QuestGuiData> {
     public static int QUEST_PER_PAGE = 12;
 
     private int page, maxPages;
-    private List<ResourceLocation> quests;
+    private List<Identifier> quests;
     private final ServerPlayer player;
 
     private final QuestCategory category;
@@ -108,11 +108,7 @@ public class QuestGui extends ServerOnlyScreenHandler<QuestGui.QuestGuiData> {
         ItemStack stack = type == PlayerData.AcceptType.ACCEPT ? quest.getIcon() : new ItemStack(Items.BOOK);
         stack.set(DataComponents.CUSTOM_NAME, quest.getName(player).setStyle(NAME_STYLE));
         if (data.isActive(quest)) {
-            stack.enchant(player.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.UNBREAKING), 1);
-            if (stack.has(DataComponents.STORED_ENCHANTMENTS))
-                stack.set(DataComponents.STORED_ENCHANTMENTS, stack.get(DataComponents.STORED_ENCHANTMENTS).withTooltip(false));
-            else if (stack.has(DataComponents.ENCHANTMENTS))
-                stack.set(DataComponents.ENCHANTMENTS, stack.get(DataComponents.ENCHANTMENTS).withTooltip(false));
+            stack.enchant(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.UNBREAKING), 1);
         }
         if (type == PlayerData.AcceptType.DELAY) {
             this.updateList.put(i, quest);
@@ -151,7 +147,7 @@ public class QuestGui extends ServerOnlyScreenHandler<QuestGui.QuestGuiData> {
         this.updateList = new HashMap<>();
         if (!(player instanceof ServerPlayer serverPlayer))
             return;
-        Map<ResourceLocation, QuestBase> questMap = QuestsManager.instance().getQuestsForCategory(data.category());
+        Map<Identifier, QuestBase> questMap = QuestsManager.instance().getQuestsForCategory(data.category());
         this.quests = new ArrayList<>(questMap.keySet());
         this.quests.removeIf(res -> {
             QuestBase quest = questMap.get(res);
@@ -194,7 +190,7 @@ public class QuestGui extends ServerOnlyScreenHandler<QuestGui.QuestGuiData> {
 
     private void flipPage() {
         this.updateList.clear();
-        Map<ResourceLocation, QuestBase> questMap = QuestsManager.instance().getQuestsForCategory(this.category);
+        Map<Identifier, QuestBase> questMap = QuestsManager.instance().getQuestsForCategory(this.category);
         int id = this.page * QUEST_PER_PAGE;
         for (int i = 0; i < 54; i++) {
             if (i == 0) {
@@ -244,7 +240,7 @@ public class QuestGui extends ServerOnlyScreenHandler<QuestGui.QuestGuiData> {
         }
         if (this.canGoBack && index == 45) {
             player.closeContainer();
-            player.getServer().execute(() -> QuestCategoryGui.openGui(player));
+            player.level().getServer().execute(() -> QuestCategoryGui.openGui(player));
             QuestGui.playSongToPlayer(player, SoundEvents.UI_BUTTON_CLICK, 1, 1f);
             return true;
         }
@@ -256,10 +252,11 @@ public class QuestGui extends ServerOnlyScreenHandler<QuestGui.QuestGuiData> {
             playSongToPlayer(player, SoundEvents.VILLAGER_NO, 1, 1f);
             return false;
         }
-        Optional<ResourceLocation> opt = customData.read(ResourceLocation.CODEC.fieldOf(QuestGui.STACK_NBT_ID)).result();
+        String idStr = customData.copyTag().getStringOr(QuestGui.STACK_NBT_ID, "");
+        Optional<Identifier> opt = idStr.isEmpty() ? Optional.empty() : Optional.of(Identifier.parse(idStr));
         if (opt.isEmpty())
             return false;
-        ResourceLocation id = opt.get();
+        Identifier id = opt.get();
         QuestBase quest = QuestsManager.instance().getQuestsForCategory(this.category).get(id);
         if (quest == null) {
             SimpleQuests.LOGGER.error("No such quest {}", id);
@@ -279,7 +276,7 @@ public class QuestGui extends ServerOnlyScreenHandler<QuestGui.QuestGuiData> {
                         playSongToPlayer(player, SoundEvents.ANVIL_FALL, 1, 1.2f);
                     } else {
                         player.closeContainer();
-                        player.getServer().execute(() -> QuestGui.openGui(player, this.category, this.canGoBack, this.page));
+                        player.level().getServer().execute(() -> QuestGui.openGui(player, this.category, this.canGoBack, this.page));
                         playSongToPlayer(player, SoundEvents.VILLAGER_NO, 1, 1f);
                     }
                 }, "simplequests.gui.reset");
@@ -300,7 +297,7 @@ public class QuestGui extends ServerOnlyScreenHandler<QuestGui.QuestGuiData> {
                     }
                 } else {
                     player.closeContainer();
-                    player.getServer().execute(() -> QuestGui.openGui(player, this.category, this.canGoBack, this.page));
+                    player.level().getServer().execute(() -> QuestGui.openGui(player, this.category, this.canGoBack, this.page));
                     playSongToPlayer(player, SoundEvents.VILLAGER_NO, 1, 1f);
                 }
             }, remove ? "simplequests.gui.reset" : "simplequests.gui.confirm");

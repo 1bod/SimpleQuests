@@ -1,29 +1,21 @@
 package io.github.flemmli97.simplequests_api.datapack.provider;
 
-import com.google.common.hash.Hashing;
-import com.google.common.hash.HashingOutputStream;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
-import com.google.gson.stream.JsonWriter;
 import com.mojang.serialization.JsonOps;
 import io.github.flemmli97.simplequests_api.datapack.QuestsManager;
 import io.github.flemmli97.simplequests_api.quest.QuestBase;
 import io.github.flemmli97.simplequests_api.quest.QuestCategory;
 import io.github.flemmli97.simplequests_api.registry.QuestBaseRegistry;
-import net.minecraft.Util;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.OutputStreamWriter;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
@@ -35,8 +27,8 @@ public abstract class QuestProvider implements DataProvider {
 
     public static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-    private final Map<ResourceLocation, QuestCategory> categories = new HashMap<>();
-    private final Map<ResourceLocation, QuestBase> quests = new HashMap<>();
+    private final Map<Identifier, QuestCategory> categories = new HashMap<>();
+    private final Map<Identifier, QuestBase> quests = new HashMap<>();
 
     protected final PackOutput output;
     protected final boolean full;
@@ -98,35 +90,8 @@ public abstract class QuestProvider implements DataProvider {
         this.quests.put(quest.id, quest);
     }
 
-    @SuppressWarnings("UnstableApiUsage")
     static CompletableFuture<?> saveStable(CachedOutput output, JsonElement json, Path path) {
-        return CompletableFuture.runAsync(() -> {
-            try {
-                ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream();
-                HashingOutputStream hashingOutputStream = new HashingOutputStream(Hashing.sha256(), byteArrayOutputStream);
-                JsonWriter jsonWriter = new JsonWriter(new OutputStreamWriter(hashingOutputStream, StandardCharsets.UTF_8));
-
-                try {
-                    jsonWriter.setSerializeNulls(false);
-                    jsonWriter.setIndent("  ");
-                    GSON.toJson(json, jsonWriter);
-                } catch (Throwable var9) {
-                    try {
-                        jsonWriter.close();
-                    } catch (Throwable var8) {
-                        var9.addSuppressed(var8);
-                    }
-
-                    throw var9;
-                }
-
-                jsonWriter.close();
-                output.writeIfNeeded(path, byteArrayOutputStream.toByteArray(), hashingOutputStream.hash());
-            } catch (IOException var10) {
-                LOGGER.error("Failed to save file to {}", path, var10);
-            }
-
-        }, Util.backgroundExecutor());
+        return DataProvider.saveStable(output, json, path);
     }
 }
 

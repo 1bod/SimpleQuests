@@ -49,7 +49,7 @@ public class CraftingTracker extends ProgressionTrackerBase<Pair<ItemStack, Inte
     @Override
     public void load(Tag tag) {
         try {
-            this.value = ((NumericTag) tag).getAsInt();
+            this.value = ((NumericTag) tag).intValue();
         } catch (ClassCastException ignored) {
         }
     }

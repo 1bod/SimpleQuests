@@ -13,13 +13,13 @@ import io.github.flemmli97.simplequests_api.quest.entry.QuestTask;
 import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
 import io.github.flemmli97.simplequests_api.registry.QuestBaseRegistry;
 import io.github.flemmli97.simplequests_api.registry.QuestEntryRegistry;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -33,11 +33,11 @@ import java.util.function.Function;
 
 public class Quest extends QuestBase {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "quest");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "quest");
 
     public static final Function<QuestBaseRegistry.CodecContext, MapCodec<Quest>> CODEC = ctx ->
             QuestBase.buildCodec(QuestData.CODEC
-                    .forGetter(q -> new QuestData(q.loot.location(),
+                    .forGetter(q -> new QuestData(q.loot.identifier(),
                             !q.command.isEmpty() || ctx.full() ? Optional.of(q.command) : Optional.empty(),
                             !q.questSubmissionTrigger.isEmpty() || ctx.full() ? Optional.of(q.questSubmissionTrigger) : Optional.empty(),
                             q.tasks)), ctx, (id, task, data) -> {
@@ -55,8 +55,8 @@ public class Quest extends QuestBase {
 
     public final String questSubmissionTrigger;
 
-    protected Quest(ResourceLocation id, QuestCategory category, String questTaskString, List<String> questTaskDesc, List<ResourceLocation> parents, boolean redoParent, boolean needsUnlock,
-                    ResourceLocation loot, ItemStack icon, int repeatDelay, int repeatDaily, int maxRepeat,
+    protected Quest(Identifier id, QuestCategory category, String questTaskString, List<String> questTaskDesc, List<Identifier> parents, boolean redoParent, boolean needsUnlock,
+                    Identifier loot, ItemStack icon, int repeatDelay, int repeatDaily, int maxRepeat,
                     int sortingId, Map<String, QuestTask<?>> tasks,
                     boolean isDailyQuest, String questSubmissionTrigger, EntityPredicate unlockCondition, String command, Visibility visibility) {
         super(id, category, questTaskString, questTaskDesc, parents, redoParent, needsUnlock,
@@ -68,7 +68,7 @@ public class Quest extends QuestBase {
     }
 
     @Override
-    public ResourceLocation getTypeId() {
+    public Identifier getTypeId() {
         return ID;
     }
 
@@ -119,13 +119,13 @@ public class Quest extends QuestBase {
 
         protected final Map<String, QuestTask<?>> entries = new LinkedHashMap<>();
 
-        protected final ResourceLocation loot;
+        protected final Identifier loot;
 
         protected String submissionTrigger = "";
 
         protected String command = "";
 
-        public Builder(ResourceLocation id, String task, ResourceLocation loot) {
+        public Builder(Identifier id, String task, Identifier loot) {
             super(id, task);
             this.loot = loot;
         }
@@ -160,10 +160,10 @@ public class Quest extends QuestBase {
         }
     }
 
-    private record QuestData(ResourceLocation loot, Optional<String> command,
+    private record QuestData(Identifier loot, Optional<String> command,
                              Optional<String> questSubmissionTrigger, Map<String, QuestTask<?>> tasks) {
         static final MapCodec<QuestData> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-                        ResourceLocation.CODEC.fieldOf("loot_table").forGetter(d -> d.loot),
+                        Identifier.CODEC.fieldOf("loot_table").forGetter(d -> d.loot),
                         Codec.STRING.optionalFieldOf("command").forGetter(d -> d.command),
                         Codec.STRING.optionalFieldOf("submission_trigger").forGetter(d -> d.questSubmissionTrigger),
                         Codec.unboundedMap(Codec.STRING, QuestEntryRegistry.ENTRY_CODEC).fieldOf("tasks").forGetter(d -> d.tasks)

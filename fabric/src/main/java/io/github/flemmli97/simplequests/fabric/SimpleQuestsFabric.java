@@ -8,7 +8,7 @@ import io.github.flemmli97.simplequests_api.registry.PlayerQuestDataRegistry;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 public class SimpleQuestsFabric implements ModInitializer {
 
@@ -18,6 +18,6 @@ public class SimpleQuestsFabric implements ModInitializer {
         ConfigHandler.init();
         SimpleQuests.PERMISSION_API = FabricLoader.getInstance().isModLoaded("fabric-permissions-api-v0");
         SimpleQuests.FTB_RANKS = FabricLoader.getInstance().isModLoaded("ftbranks");
-        PlayerQuestDataRegistry.registerFetcher(ResourceLocation.fromNamespaceAndPath(SimpleQuests.MODID, "player_data"), PlayerData::get);
+        PlayerQuestDataRegistry.registerFetcher(Identifier.fromNamespaceAndPath(SimpleQuests.MODID, "player_data"), PlayerData::get);
     }
 }

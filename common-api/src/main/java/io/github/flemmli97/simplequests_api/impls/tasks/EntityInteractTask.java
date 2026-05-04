@@ -14,11 +14,11 @@ import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
 import io.github.flemmli97.simplequests_api.util.DescriptiveValue;
 import io.github.flemmli97.simplequests_api.util.JsonCodecs;
 import io.github.flemmli97.simplequests_api.util.QuestUtils;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
+import net.minecraft.advancements.criterion.ItemPredicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.Entity;
@@ -36,7 +36,7 @@ import java.util.Optional;
  */
 public class EntityInteractTask implements QuestTask<EntityInteractTask.EntityInteractTaskResolved> {
 
-    public static final QuestEntryKey<EntityInteractTask> ID = new QuestEntryKey<>(ResourceLocation.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "entity_interact"));
+    public static final QuestEntryKey<EntityInteractTask> ID = new QuestEntryKey<>(Identifier.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "entity_interact"));
     public static final MapCodec<EntityInteractTask> CODEC = RecordCodecBuilder.mapCodec((instance) ->
             instance.group(Codec.BOOL.fieldOf("consume").forGetter(d -> d.consume),
                     Codec.STRING.fieldOf("description").forGetter(d -> d.description),

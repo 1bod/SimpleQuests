@@ -2,7 +2,7 @@ package io.github.flemmli97.simplequests_api.mixin;
 
 import io.github.flemmli97.simplequests_api.impls.progression.FishingTracker;
 import io.github.flemmli97.simplequests_api.registry.PlayerQuestDataRegistry;
-import net.minecraft.advancements.critereon.FishingRodHookedTrigger;
+import net.minecraft.advancements.criterion.FishingRodHookedTrigger;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.projectile.FishingHook;
 import net.minecraft.world.item.ItemStack;

@@ -15,7 +15,7 @@ import io.github.flemmli97.simplequests_api.impls.tasks.XPTask;
 import io.github.flemmli97.simplequests_api.quest.entry.QuestEntryKey;
 import io.github.flemmli97.simplequests_api.quest.entry.QuestTask;
 import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -25,10 +25,10 @@ import java.util.Map;
  */
 public class QuestEntryRegistry {
 
-    private static final Map<ResourceLocation, TaskCodec<ResolvedQuestTask>> MAP = new HashMap<>();
-    public static final Codec<ResolvedQuestTask> RESOLVED_QUEST_ENTRY_CODEC = ResourceLocation.CODEC
+    private static final Map<Identifier, TaskCodec<ResolvedQuestTask>> MAP = new HashMap<>();
+    public static final Codec<ResolvedQuestTask> RESOLVED_QUEST_ENTRY_CODEC = Identifier.CODEC
             .dispatch("id", e -> e.getId().id(), id -> getCodec(id).taskCodec());
-    public static final Codec<QuestTask<?>> ENTRY_CODEC = ResourceLocation.CODEC
+    public static final Codec<QuestTask<?>> ENTRY_CODEC = Identifier.CODEC
             .dispatch("id", e -> e.getId().id(), id -> getCodec(id).taskHolderCodec());
 
     public static void register() {
@@ -53,11 +53,11 @@ public class QuestEntryRegistry {
         MAP.put(id.id(), (TaskCodec<ResolvedQuestTask>) new TaskCodec<>(deserializer, entrySerializer));
     }
 
-    public static TaskCodec<ResolvedQuestTask> getCodec(ResourceLocation res) {
+    public static TaskCodec<ResolvedQuestTask> getCodec(Identifier res) {
         TaskCodec<ResolvedQuestTask> d = MAP.get(res);
         // Legacy
         if (d == null && res.getNamespace().equals("simplequests"))
-            d = MAP.get(ResourceLocation.fromNamespaceAndPath(SimpleQuestsAPI.MODID, res.getPath()));
+            d = MAP.get(Identifier.fromNamespaceAndPath(SimpleQuestsAPI.MODID, res.getPath()));
         if (d != null)
             return d;
         throw new IllegalStateException("Missing entry for key " + res);

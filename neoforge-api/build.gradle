@@ -4,7 +4,7 @@ plugins {
     id 'io.github.flemmli97.multiloader.common-convention'
 }
 
-archivesBaseName = rootProject.api_mod_id
+base.archivesName = rootProject.api_mod_id
 version = "${project.minecraft_version}-${rootProject.api_version}-neoforge"
 
 neoForge {

@@ -5,9 +5,8 @@ import io.github.flemmli97.simplequests_api.impls.quests.Quest;
 import io.github.flemmli97.simplequests_api.player.QuestProgress;
 import io.github.flemmli97.simplequests_api.quest.OnQuestComplete;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.storage.loot.providers.number.LootNumberProviderType;
 
-public class ApiPlatformImpl implements APIPlatform {
+public class APIPlatformImpl implements APIPlatform {
 
     @Override
     public void registerQuestCompleteHandler(OnQuestComplete handler) {
@@ -17,10 +16,5 @@ public class ApiPlatformImpl implements APIPlatform {
     @Override
     public boolean onQuestComplete(ServerPlayer player, String trigger, Quest quest, QuestProgress progress) {
         return SimpleQuestsAPIFabric.QUEST_COMPLETE.invoker().onComplete(player, trigger, quest, progress);
-    }
-
-    @Override
-    public LootNumberProviderType getQuestContextProvider() {
-        return SimpleQuestsAPIFabric.CONTEXT_MULTIPLIER;
     }
 }

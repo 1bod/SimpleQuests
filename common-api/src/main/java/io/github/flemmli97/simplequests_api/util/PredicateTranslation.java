@@ -1,8 +1,8 @@
 package io.github.flemmli97.simplequests_api.util;
 
-import net.minecraft.advancements.critereon.BlockPredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.criterion.BlockPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
+import net.minecraft.advancements.criterion.ItemPredicate;
 import net.minecraft.core.HolderSet;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -18,7 +18,7 @@ public class PredicateTranslation {
     public static List<MutableComponent> translation(Object obj) {
         if (obj instanceof ItemPredicate predicate) {
             if (predicate.items().isEmpty() || !predicate.count().isAny()
-                    || !predicate.components().alwaysMatches() || !predicate.subPredicates().isEmpty())
+                    || !predicate.components().isEmpty())
                 return null;
             HolderSet<Item> holders = predicate.items().get();
             List<MutableComponent> formattedItems = new ArrayList<>();

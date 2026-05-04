@@ -4,11 +4,12 @@ import com.mojang.authlib.GameProfile;
 import io.github.flemmli97.simplequests.data.PlayerData;
 import io.github.flemmli97.simplequests.data.SimpleQuestDataGet;
 import io.github.flemmli97.simplequests.gui.QuestGui;
-import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -21,8 +22,8 @@ public abstract class ServerPlayerMixin extends Player implements SimpleQuestDat
     @Unique
     private PlayerData simplequestData;
 
-    private ServerPlayerMixin(Level level, BlockPos blockPos, float f, GameProfile gameProfile) {
-        super(level, blockPos, f, gameProfile);
+    private ServerPlayerMixin(Level level, GameProfile gameProfile) {
+        super(level, gameProfile);
     }
 
     @Inject(method = "<init>*", at = @At("RETURN"))
@@ -36,8 +37,8 @@ public abstract class ServerPlayerMixin extends Player implements SimpleQuestDat
     }
 
     @Inject(method = "readAdditionalSaveData", at = @At("RETURN"))
-    private void save(CompoundTag compound, CallbackInfo info) {
-        this.simplequestData.load(compound.getCompound("SimpleQuestData"));
+    private void save(ValueInput compound, CallbackInfo info) {
+        compound.read("SimpleQuestData", CompoundTag.CODEC).ifPresent(this.simplequestData::load);
     }
 
     @Inject(method = "tick", at = @At("RETURN"))
@@ -49,8 +50,8 @@ public abstract class ServerPlayerMixin extends Player implements SimpleQuestDat
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("RETURN"))
-    private void read(CompoundTag compound, CallbackInfo info) {
-        compound.put("SimpleQuestData", this.simplequestData.save());
+    private void read(ValueOutput compound, CallbackInfo info) {
+        compound.store("SimpleQuestData", CompoundTag.CODEC, this.simplequestData.save());
     }
 
     @Override

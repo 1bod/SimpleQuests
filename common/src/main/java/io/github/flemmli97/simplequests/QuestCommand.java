@@ -21,9 +21,9 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
@@ -35,14 +35,14 @@ public class QuestCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("simplequests")
                 .then(Commands.literal("quests").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.QUESTS)).executes(QuestCommand::show)
-                        .then(Commands.argument("category", ResourceLocationArgument.id())
+                        .then(Commands.argument("category", IdentifierArgument.id())
                                 .requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.SHOW_CATEGORY, true)).suggests(QuestCommand::questCategories).executes(QuestCommand::showCategory)))
                 .then(Commands.literal("accept").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.ACCEPT))
-                        .then(Commands.argument("quest", ResourceLocationArgument.id())
+                        .then(Commands.argument("quest", IdentifierArgument.id())
                                 .suggests(QuestCommand::quests).executes(QuestCommand::accept))
                         .then(Commands.literal("select").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.SELECT))
-                                .then(Commands.argument("quest", ResourceLocationArgument.id())
-                                        .suggests(QuestCommand::questsComposite).then(Commands.argument("select", ResourceLocationArgument.id())
+                                .then(Commands.argument("quest", IdentifierArgument.id())
+                                        .suggests(QuestCommand::questsComposite).then(Commands.argument("select", IdentifierArgument.id())
                                                 .suggests(QuestCommand::selectionQuests).executes(QuestCommand::acceptComposite)))))
                 .then(Commands.literal("submit").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.SUBMIT)).executes(QuestCommand::submit)
                         .then(Commands.argument("type", StringArgumentType.string()).requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.SUBMIT_TYPE, true))
@@ -50,7 +50,7 @@ public class QuestCommand {
                 .then(Commands.literal("current").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.CURRENT))
                         .executes(QuestCommand::current))
                 .then(Commands.literal("reset").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.RESET))
-                        .then(Commands.argument("quest", ResourceLocationArgument.id()).suggests(QuestCommand::activequests).executes(QuestCommand::reset)))
+                        .then(Commands.argument("quest", IdentifierArgument.id()).suggests(QuestCommand::activequests).executes(QuestCommand::reset)))
                 .then(Commands.literal("resetAll").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.RESET_ALL, true))
                         .then(Commands.argument("target", EntityArgument.players()).executes(QuestCommand::resetAll)))
                 .then(Commands.literal("resetCooldown").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.RESET_COOLDOWN, true))
@@ -59,7 +59,7 @@ public class QuestCommand {
                 .then(Commands.literal("reload").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.RELOAD, true)).executes(QuestCommand::reload))
                 .then(Commands.literal("unlock").requires(src -> LoaderHandler.INSTANCE.hasPerm(src, QuestCommandPerms.UNLOCK, true))
                         .then(Commands.argument("target", EntityArgument.players())
-                                .then(Commands.argument("quest", ResourceLocationArgument.id())
+                                .then(Commands.argument("quest", IdentifierArgument.id())
                                         .suggests(QuestCommand::lockedQuests).executes(QuestCommand::unlock)))));
     }
 
@@ -76,7 +76,7 @@ public class QuestCommand {
 
     private static int showCategory(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        ResourceLocation id = ResourceLocationArgument.getId(ctx, "category");
+        Identifier id = IdentifierArgument.getId(ctx, "category");
         QuestCategory category = QuestsManager.instance().getQuestCategory(id, null);
         if (category == null) {
             ctx.getSource().sendFailure(Component.translatable("simplequests.quest.category.noexist", id));
@@ -88,7 +88,7 @@ public class QuestCommand {
 
     private static int accept(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        ResourceLocation id = ResourceLocationArgument.getId(ctx, "quest");
+        Identifier id = IdentifierArgument.getId(ctx, "quest");
         QuestBase base = QuestsManager.instance().getQuest(id, null);
         if (base == null || !SimpleQuests.canAcceptQuest(ctx.getSource(), base)) {
             ctx.getSource().sendSuccess(() -> Component.translatable("simplequests.quest.noexist", id), false);
@@ -105,7 +105,7 @@ public class QuestCommand {
 
     private static int acceptComposite(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        ResourceLocation id = ResourceLocationArgument.getId(ctx, "quest");
+        Identifier id = IdentifierArgument.getId(ctx, "quest");
         QuestBase base = QuestsManager.instance().getQuest(id, null);
         if (base == null || !SimpleQuests.canAcceptQuest(ctx.getSource(), base)) {
             ctx.getSource().sendSuccess(() -> Component.translatable("simplequests.quest.noexist", id), false);
@@ -115,7 +115,7 @@ public class QuestCommand {
             ctx.getSource().sendSuccess(() -> Component.translatable("simplequests.quest.composite.noexist", id), false);
             return 0;
         }
-        ResourceLocation select = ResourceLocationArgument.getId(ctx, "select");
+        Identifier select = IdentifierArgument.getId(ctx, "select");
         int i = -1;
         for (int idx = 0; idx < composite.getSubQuests().size(); idx++) {
             if (composite.getSubQuests().get(idx).equals(select)) {
@@ -162,7 +162,7 @@ public class QuestCommand {
 
     private static int reset(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
         ServerPlayer player = ctx.getSource().getPlayerOrException();
-        ResourceLocation res = ResourceLocationArgument.getId(ctx, "quest");
+        Identifier res = IdentifierArgument.getId(ctx, "quest");
         PlayerData.get(player).reset(res, false);
         return Command.SINGLE_SUCCESS;
     }
@@ -191,12 +191,12 @@ public class QuestCommand {
         ServerPlayer player = context.getSource().getPlayerOrException();
         PlayerData data = PlayerData.get(player);
         data.setAdminMode(!data.isAdminMode());
-        player.displayClientMessage(Component.translatable("simplequests.adminMode", data.isAdminMode()).withStyle(ChatFormatting.GOLD), false);
+        player.sendSystemMessage(Component.translatable("simplequests.adminMode", data.isAdminMode()).withStyle(ChatFormatting.GOLD));
         return Command.SINGLE_SUCCESS;
     }
 
     private static int unlock(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
-        ResourceLocation res = ResourceLocationArgument.getId(ctx, "quest");
+        Identifier res = IdentifierArgument.getId(ctx, "quest");
         if (QuestsManager.instance().getQuest(res, null) == null) {
             ctx.getSource().sendSuccess(() -> Component.translatable("simplequests.unlock.fail", res), true);
             return 0;
@@ -233,9 +233,9 @@ public class QuestCommand {
     }
 
     public static CompletableFuture<Suggestions> selectionQuests(CommandContext<CommandSourceStack> context, SuggestionsBuilder build) {
-        QuestBase base = QuestsManager.instance().getQuest(ResourceLocationArgument.getId(context, "quest"));
+        QuestBase base = QuestsManager.instance().getQuest(IdentifierArgument.getId(context, "quest"));
         if (base instanceof CompositeQuest comp) {
-            return SharedSuggestionProvider.suggest(comp.getSubQuests().stream().map(ResourceLocation::toString).toList(), build);
+            return SharedSuggestionProvider.suggest(comp.getSubQuests().stream().map(Identifier::toString).toList(), build);
         }
         return SharedSuggestionProvider.suggest(List.of(), build);
     }
@@ -250,6 +250,6 @@ public class QuestCommand {
     public static CompletableFuture<Suggestions> questCategories(CommandContext<CommandSourceStack> context, SuggestionsBuilder build) {
         return SharedSuggestionProvider.suggest(QuestsManager.instance().getCategories(null)
                 .keySet().stream()
-                .map(ResourceLocation::toString).collect(Collectors.toList()), build);
+                .map(Identifier::toString).collect(Collectors.toList()), build);
     }
 }

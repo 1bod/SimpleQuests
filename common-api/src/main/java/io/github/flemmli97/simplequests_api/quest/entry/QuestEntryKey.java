@@ -1,18 +1,18 @@
 package io.github.flemmli97.simplequests_api.quest.entry;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
- * A custom Resourcelocation class to ensure generics
+ * A custom Identifier class to ensure generics
  */
-public record QuestEntryKey<E extends QuestTask<? extends ResolvedQuestTask>>(ResourceLocation id) {
+public record QuestEntryKey<E extends QuestTask<? extends ResolvedQuestTask>>(Identifier id) {
 
     public QuestEntryKey(String id) {
-        this(ResourceLocation.parse(id));
+        this(Identifier.parse(id));
     }
 
     public QuestEntryKey(String namespace, String path) {
-        this(ResourceLocation.fromNamespaceAndPath(namespace, path));
+        this(Identifier.fromNamespaceAndPath(namespace, path));
     }
 
     @Override

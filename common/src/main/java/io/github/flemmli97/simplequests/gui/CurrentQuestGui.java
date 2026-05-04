@@ -11,7 +11,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.MenuProvider;
@@ -176,10 +176,11 @@ public class CurrentQuestGui extends ServerOnlyScreenHandler<Object> {
             QuestGui.playSongToPlayer(player, SoundEvents.VILLAGER_NO, 1, 1f);
             return false;
         }
-        Optional<ResourceLocation> opt = customData.read(ResourceLocation.CODEC.fieldOf(QuestGui.STACK_NBT_ID)).result();
+        String idStr = customData.copyTag().getStringOr(QuestGui.STACK_NBT_ID, "");
+        Optional<Identifier> opt = idStr.isEmpty() ? Optional.empty() : Optional.of(Identifier.parse(idStr));
         if (opt.isEmpty())
             return false;
-        ResourceLocation id = opt.get();
+        Identifier id = opt.get();
         Optional<QuestProgress> questOpt = PlayerData.get(this.player).getCurrentQuest().stream().filter(p -> p.getQuest().id.equals(id)).findFirst();
         if (questOpt.isEmpty()) {
             SimpleQuests.LOGGER.error("No such quest {}", id);
@@ -193,7 +194,7 @@ public class CurrentQuestGui extends ServerOnlyScreenHandler<Object> {
                 QuestGui.playSongToPlayer(player, SoundEvents.ANVIL_FALL, 1, 1.2f);
             } else {
                 player.closeContainer();
-                player.getServer().execute(() -> CurrentQuestGui.openGui(player));
+                player.level().getServer().execute(() -> CurrentQuestGui.openGui(player));
                 QuestGui.playSongToPlayer(player, SoundEvents.VILLAGER_NO, 1, 1f);
             }
         }, "simplequests.gui.reset");

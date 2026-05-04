@@ -3,22 +3,22 @@ package io.github.flemmli97.simplequests_api.player;
 import io.github.flemmli97.simplequests_api.quest.entry.QuestEntryKey;
 import io.github.flemmli97.simplequests_api.quest.entry.QuestTask;
 import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /**
- * A custom Resourcelocation class to ensure generics
+ * A custom Identifier class to ensure generics
  *
  * @param questEntryKey The quest entry type linked to this tracker
  */
-public record ProgressionTrackerKey<V, R extends ResolvedQuestTask>(ResourceLocation id,
+public record ProgressionTrackerKey<V, R extends ResolvedQuestTask>(Identifier id,
                                                                     QuestEntryKey<? extends QuestTask<R>> questEntryKey) {
 
     public ProgressionTrackerKey(String id, QuestEntryKey<? extends QuestTask<R>> questEntryKey) {
-        this(ResourceLocation.parse(id), questEntryKey);
+        this(Identifier.parse(id), questEntryKey);
     }
 
     public ProgressionTrackerKey(String namespace, String path, QuestEntryKey<? extends QuestTask<R>> questEntryKey) {
-        this(ResourceLocation.fromNamespaceAndPath(namespace, path), questEntryKey);
+        this(Identifier.fromNamespaceAndPath(namespace, path), questEntryKey);
     }
 
     @Override

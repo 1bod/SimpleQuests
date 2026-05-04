@@ -3,9 +3,7 @@ package io.github.flemmli97.simplequests_api.util;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import io.github.flemmli97.simplequests_api.APIPlatform;
 import net.minecraft.world.level.storage.loot.LootContext;
-import net.minecraft.world.level.storage.loot.providers.number.LootNumberProviderType;
 import net.minecraft.world.level.storage.loot.providers.number.NumberProvider;
 import net.minecraft.world.level.storage.loot.providers.number.NumberProviders;
 
@@ -43,8 +41,8 @@ public class QuestNumberProvider {
         }
 
         @Override
-        public LootNumberProviderType getType() {
-            return APIPlatform.INSTANCE.getQuestContextProvider();
+        public MapCodec<? extends NumberProvider> codec() {
+            return CODEC;
         }
     }
 }

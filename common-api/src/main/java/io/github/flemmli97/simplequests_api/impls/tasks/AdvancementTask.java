@@ -15,10 +15,10 @@ import io.github.flemmli97.simplequests_api.util.JsonCodecs;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.advancements.AdvancementProgress;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -29,9 +29,9 @@ import java.util.Optional;
 
 public class AdvancementTask implements QuestTask<AdvancementTask.AdvancementTaskResolved> {
 
-    public static final QuestEntryKey<AdvancementTask> ID = new QuestEntryKey<>(ResourceLocation.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "advancement"));
+    public static final QuestEntryKey<AdvancementTask> ID = new QuestEntryKey<>(Identifier.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "advancement"));
     public static final MapCodec<AdvancementTask> CODEC = RecordCodecBuilder.mapCodec((instance) ->
-            instance.group(JsonCodecs.nonEmptyList(DescriptiveValue.codec(ResourceLocation.CODEC), "Advancements list can't be empty").fieldOf("advancements").forGetter(d -> d.advancements),
+            instance.group(JsonCodecs.nonEmptyList(DescriptiveValue.codec(Identifier.CODEC), "Advancements list can't be empty").fieldOf("advancements").forGetter(d -> d.advancements),
                     Codec.BOOL.fieldOf("reset").forGetter(d -> d.reset),
                     Codec.STRING.optionalFieldOf("description").forGetter(d -> d.description.isEmpty() ? Optional.empty() : Optional.of(d.description)),
                     EntityPredicate.CODEC.optionalFieldOf("player_predicate").forGetter(d -> Optional.ofNullable(d.playerPredicate))
@@ -40,12 +40,12 @@ public class AdvancementTask implements QuestTask<AdvancementTask.AdvancementTas
 
     private final String description;
 
-    private final List<DescriptiveValue<ResourceLocation>> advancements;
+    private final List<DescriptiveValue<Identifier>> advancements;
     private final boolean reset;
     @Nullable
     private final EntityPredicate playerPredicate;
 
-    public AdvancementTask(List<DescriptiveValue<ResourceLocation>> advancements, boolean reset, String description, @Nullable EntityPredicate player) {
+    public AdvancementTask(List<DescriptiveValue<Identifier>> advancements, boolean reset, String description, @Nullable EntityPredicate player) {
         if (advancements.size() > 1 && description.isEmpty())
             throw new IllegalStateException("Description is required");
         this.description = description;
@@ -54,7 +54,7 @@ public class AdvancementTask implements QuestTask<AdvancementTask.AdvancementTas
         this.playerPredicate = player;
     }
 
-    public static Component fromAdvancement(ResourceLocation advancementID, MinecraftServer server) {
+    public static Component fromAdvancement(Identifier advancementID, MinecraftServer server) {
         AdvancementHolder advancement = server.getAdvancements().get(advancementID);
         Component adv;
         if (advancement == null)
@@ -67,10 +67,10 @@ public class AdvancementTask implements QuestTask<AdvancementTask.AdvancementTas
     @Override
     public MutableComponent translation(ServerPlayer player) {
         if (this.description.isEmpty() && this.advancements.size() == 1) {
-            DescriptiveValue<ResourceLocation> advancement = this.advancements.get(0);
-            return advancement.getTranslation(this.getId().toString(), fromAdvancement(advancement.value(), player.getServer()));
+            DescriptiveValue<Identifier> advancement = this.advancements.get(0);
+            return advancement.getTranslation(this.getId().toString(), fromAdvancement(advancement.value(), player.level().getServer()));
         }
-        Object[] advancements = this.advancements.stream().map(r -> fromAdvancement(r.value(), player.getServer()))
+        Object[] advancements = this.advancements.stream().map(r -> fromAdvancement(r.value(), player.level().getServer()))
                 .toArray(Object[]::new);
         return Component.translatable(this.description, advancements);
     }
@@ -86,11 +86,11 @@ public class AdvancementTask implements QuestTask<AdvancementTask.AdvancementTas
         return new AdvancementTaskResolved(this.advancements.get(ctx.getRandom().nextInt(this.advancements.size())), this.reset, this.playerPredicate);
     }
 
-    public record AdvancementTaskResolved(DescriptiveValue<ResourceLocation> advancement, boolean reset,
+    public record AdvancementTaskResolved(DescriptiveValue<Identifier> advancement, boolean reset,
                                           @Nullable EntityPredicate playerPredicate) implements ResolvedQuestTask {
 
         public static final MapCodec<AdvancementTaskResolved> CODEC = RecordCodecBuilder.mapCodec((instance) ->
-                instance.group(DescriptiveValue.codec(ResourceLocation.CODEC).fieldOf("advancement").forGetter(d -> d.advancement),
+                instance.group(DescriptiveValue.codec(Identifier.CODEC).fieldOf("advancement").forGetter(d -> d.advancement),
                         Codec.BOOL.fieldOf("reset").forGetter(d -> d.reset),
                         EntityPredicate.CODEC.optionalFieldOf("player_predicate").forGetter(d -> Optional.ofNullable(d.playerPredicate))
                 ).apply(instance, (advancement, reset, pred) -> new AdvancementTaskResolved(advancement, reset, pred.orElse(null))));
@@ -99,7 +99,7 @@ public class AdvancementTask implements QuestTask<AdvancementTask.AdvancementTas
         public boolean submit(ServerPlayer player) {
             if (this.playerPredicate != null && !this.playerPredicate.matches(player, player))
                 return false;
-            AdvancementHolder adv = player.getServer().getAdvancements().get(this.advancement.value());
+            AdvancementHolder adv = player.level().getServer().getAdvancements().get(this.advancement.value());
             boolean ret = adv != null && (player.getAdvancements().getOrStartProgress(adv).isDone());
             if (ret && this.reset) {
                 AdvancementProgress prog = player.getAdvancements().getOrStartProgress(adv);
@@ -115,7 +115,7 @@ public class AdvancementTask implements QuestTask<AdvancementTask.AdvancementTas
 
         @Override
         public MutableComponent translation(ServerPlayer player) {
-            return this.advancement().getTranslation(this.getId().toString(), fromAdvancement(this.advancement().value(), player.getServer()));
+            return this.advancement().getTranslation(this.getId().toString(), fromAdvancement(this.advancement().value(), player.level().getServer()));
         }
     }
 }

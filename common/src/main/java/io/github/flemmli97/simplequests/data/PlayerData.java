@@ -21,7 +21,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
@@ -45,20 +45,20 @@ public class PlayerData implements PlayerQuestData {
 
     private final ServerPlayer player;
     private List<QuestProgress> currentQuests = new ArrayList<>();
-    private Map<ResourceLocation, Long> cooldownTracker = new HashMap<>();
+    private Map<Identifier, Long> cooldownTracker = new HashMap<>();
     private List<QuestProgress> tickables = new ArrayList<>();
 
-    private Set<ResourceLocation> unlockTracker = new HashSet<>();
+    private Set<Identifier> unlockTracker = new HashSet<>();
 
     private long resetTick = -1;
 
     private LocalDateTime questTrackerTime = LocalDateTime.now();
     private long dailySeed;
     private final Random questRandom = new Random();
-    private final Map<ResourceLocation, Integer> dailyQuestsTracker = new HashMap<>();
-    private final Map<ResourceLocation, Integer> dailyQuestsCategoryTracker = new HashMap<>();
+    private final Map<Identifier, Integer> dailyQuestsTracker = new HashMap<>();
+    private final Map<Identifier, Integer> dailyQuestsCategoryTracker = new HashMap<>();
 
-    private final Map<ResourceLocation, Integer> finishedQuestsTracker = new HashMap<>();
+    private final Map<Identifier, Integer> finishedQuestsTracker = new HashMap<>();
 
     private int interactionCooldown;
 
@@ -105,13 +105,13 @@ public class PlayerData implements PlayerQuestData {
         return true;
     }
 
-    public Map<ResourceLocation, QuestState> submit(String trigger, boolean sendFailMessage) {
+    public Map<Identifier, QuestState> submit(String trigger, boolean sendFailMessage) {
         if (this.currentQuests.isEmpty()) {
             if (sendFailMessage)
                 this.player.sendSystemMessage(Component.translatable("simplequests.current.no").withStyle(ChatFormatting.DARK_RED));
             return Map.of();
         }
-        Map<ResourceLocation, QuestState> completion = new HashMap<>();
+        Map<Identifier, QuestState> completion = new HashMap<>();
         List<QuestProgress> completed = new ArrayList<>();
         for (QuestProgress prog : this.currentQuests) {
             List<ResolvedQuestTask> tasks = new ArrayList<>();
@@ -144,14 +144,14 @@ public class PlayerData implements PlayerQuestData {
         return completion;
     }
 
-    public <V, R extends ResolvedQuestTask> Map<ResourceLocation, QuestState> trigger(ProgressionTrackerKey<V, R> key, V with, SimpleQuestImplAPI.QuestTriggerHook<R> onFullfill, String trigger) {
+    public <V, R extends ResolvedQuestTask> Map<Identifier, QuestState> trigger(ProgressionTrackerKey<V, R> key, V with, SimpleQuestImplAPI.QuestTriggerHook<R> onFullfill, String trigger) {
         if (key.equals(EntityTracker.KEY)) {
             if (this.interactionCooldown > 0)
                 return Map.of();
             this.interactionCooldown = 2;
         }
         List<QuestProgress> completed = new ArrayList<>();
-        Map<ResourceLocation, QuestState> completion = new HashMap<>();
+        Map<Identifier, QuestState> completion = new HashMap<>();
         this.currentQuests.forEach(prog -> {
             Set<Pair<String, R>> fulfilled = prog.tryFullFill(this.player, key, with);
             if (!fulfilled.isEmpty()) {
@@ -175,7 +175,7 @@ public class PlayerData implements PlayerQuestData {
     }
 
     @Override
-    public <V, R extends ResolvedQuestTask> Map<ResourceLocation, QuestState> trigger(ProgressionTrackerKey<V, R> key, V with, @NotNull String trigger) {
+    public <V, R extends ResolvedQuestTask> Map<Identifier, QuestState> trigger(ProgressionTrackerKey<V, R> key, V with, @NotNull String trigger) {
         return this.trigger(key, with, (prog, p, state) -> {
             if (state == QuestState.NO && !prog.getQuest().category.isSilent)
                 this.player.sendSystemMessage(Component.translatable("simplequests.task.complete", p.getSecond().translation(this.player)
@@ -206,11 +206,11 @@ public class PlayerData implements PlayerQuestData {
         }
     }
 
-    public void reset(ResourceLocation res, boolean forced) {
+    public void reset(Identifier res, boolean forced) {
         this.reset(res, forced, true);
     }
 
-    public void reset(ResourceLocation res, boolean forced, boolean sendMsg) {
+    public void reset(Identifier res, boolean forced, boolean sendMsg) {
         if (this.currentQuests.isEmpty()) {
             if (sendMsg)
                 this.player.sendSystemMessage(Component.translatable("simplequests.current.no").withStyle(ChatFormatting.DARK_RED));
@@ -253,7 +253,7 @@ public class PlayerData implements PlayerQuestData {
         return this.isActive(quest.id);
     }
 
-    public boolean isActive(ResourceLocation quest) {
+    public boolean isActive(Identifier quest) {
         return this.currentQuests.stream().anyMatch(prog -> prog.getQuest().id.equals(quest));
     }
 
@@ -308,16 +308,16 @@ public class PlayerData implements PlayerQuestData {
         this.tickables.remove(progress);
     }
 
-    public void unlockQuest(ResourceLocation quest) {
+    public void unlockQuest(Identifier quest) {
         this.unlockTracker.add(quest);
     }
 
-    public void lockQuest(ResourceLocation quest) {
+    public void lockQuest(Identifier quest) {
         this.unlockTracker.remove(quest);
     }
 
     @Override
-    public int getTimesCompleted(ResourceLocation quest) {
+    public int getTimesCompleted(Identifier quest) {
         return this.finishedQuestsTracker.getOrDefault(quest, 0);
     }
 
@@ -376,7 +376,7 @@ public class PlayerData implements PlayerQuestData {
     }
 
     @Override
-    public long getRandomSeed(@Nullable ResourceLocation quest) {
+    public long getRandomSeed(@Nullable Identifier quest) {
         long time = this.cooldownTracker.getOrDefault(quest, 0L);
         return this.dailySeed + time;
     }
@@ -427,7 +427,7 @@ public class PlayerData implements PlayerQuestData {
 
     public void load(CompoundTag tag) {
         if (tag.contains("ActiveQuests")) {
-            ListTag quests = tag.getList("ActiveQuests", Tag.TAG_COMPOUND);
+            ListTag quests = tag.getListOrEmpty("ActiveQuests");
             quests.forEach(q -> {
                 try {
                     QuestProgress prog = new QuestProgress((CompoundTag) q, this);
@@ -437,18 +437,18 @@ public class PlayerData implements PlayerQuestData {
                 }
             });
         }
-        CompoundTag done = tag.getCompound("FinishedQuests");
-        done.getAllKeys().forEach(key -> this.cooldownTracker.put(ResourceLocation.parse(key), done.getLong(key)));
+        CompoundTag done = tag.getCompoundOrEmpty("FinishedQuests");
+        done.keySet().forEach(key -> this.cooldownTracker.put(Identifier.parse(key), done.getLongOr(key, 0)));
         if (tag.contains("TimeTracker"))
-            this.questTrackerTime = LocalDateTime.parse(tag.getString("TimeTracker"), TIME);
-        CompoundTag daily = tag.getCompound("DailyQuestTracker");
-        daily.getAllKeys().forEach(key -> this.dailyQuestsTracker.put(ResourceLocation.parse(key), daily.getInt(key)));
-        CompoundTag dailyCategory = tag.getCompound("DailyQuestCategoryTracker");
-        dailyCategory.getAllKeys().forEach(key -> this.dailyQuestsCategoryTracker.put(ResourceLocation.parse(key), dailyCategory.getInt(key)));
-        CompoundTag total = tag.getCompound("FinishedQuestTracker");
-        total.getAllKeys().forEach(key -> this.finishedQuestsTracker.put(ResourceLocation.parse(key), total.getInt(key)));
-        ListTag unlocked = tag.getList("UnlockedQuests", Tag.TAG_STRING);
-        unlocked.forEach(t -> this.unlockTracker.add(ResourceLocation.parse(t.getAsString())));
+            this.questTrackerTime = LocalDateTime.parse(tag.getStringOr("TimeTracker", ""), TIME);
+        CompoundTag daily = tag.getCompoundOrEmpty("DailyQuestTracker");
+        daily.keySet().forEach(key -> this.dailyQuestsTracker.put(Identifier.parse(key), daily.getIntOr(key, 0)));
+        CompoundTag dailyCategory = tag.getCompoundOrEmpty("DailyQuestCategoryTracker");
+        dailyCategory.keySet().forEach(key -> this.dailyQuestsCategoryTracker.put(Identifier.parse(key), dailyCategory.getIntOr(key, 0)));
+        CompoundTag total = tag.getCompoundOrEmpty("FinishedQuestTracker");
+        total.keySet().forEach(key -> this.finishedQuestsTracker.put(Identifier.parse(key), total.getIntOr(key, 0)));
+        ListTag unlocked = tag.getListOrEmpty("UnlockedQuests");
+        unlocked.forEach(t -> t.asString().ifPresent(s -> this.unlockTracker.add(Identifier.parse(s))));
     }
 
     public void clone(PlayerData data) {

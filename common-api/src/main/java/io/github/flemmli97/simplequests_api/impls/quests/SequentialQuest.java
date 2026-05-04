@@ -11,10 +11,10 @@ import io.github.flemmli97.simplequests_api.quest.QuestBase;
 import io.github.flemmli97.simplequests_api.quest.QuestCategory;
 import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
 import io.github.flemmli97.simplequests_api.registry.QuestBaseRegistry;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
@@ -32,11 +32,11 @@ import java.util.function.Function;
  */
 public class SequentialQuest extends QuestBase {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "sequential_quest");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "sequential_quest");
 
     public static final Function<QuestBaseRegistry.CodecContext, MapCodec<SequentialQuest>> CODEC = ctx ->
             QuestBase.buildCodec(QuestData.CODEC
-                    .forGetter(q -> new QuestData(q.quests, q.loot.location(),
+                    .forGetter(q -> new QuestData(q.quests, q.loot.identifier(),
                             !q.command.isEmpty() || ctx.full() ? Optional.of(q.command) : Optional.empty())), ctx, (id, task, data) -> {
                 Builder builder = new Builder(id, task, data.loot);
                 data.quests.forEach(builder::addQuest);
@@ -44,15 +44,15 @@ public class SequentialQuest extends QuestBase {
                 return builder;
             });
 
-    private final List<ResourceLocation> quests;
+    private final List<Identifier> quests;
 
     private final ResourceKey<LootTable> loot;
     private final String command;
 
-    protected SequentialQuest(ResourceLocation id, QuestCategory category, String questTaskString, List<String> questTaskDesc, List<ResourceLocation> parents, boolean redoParent, boolean needsUnlock,
+    protected SequentialQuest(Identifier id, QuestCategory category, String questTaskString, List<String> questTaskDesc, List<Identifier> parents, boolean redoParent, boolean needsUnlock,
                               ItemStack icon, int repeatDelay, int repeatDaily, int maxRepeat,
                               int sortingId, boolean isDailyQuest, EntityPredicate unlockCondition,
-                              List<ResourceLocation> compositeQuests, ResourceLocation loot, String command, Visibility visibility) {
+                              List<Identifier> compositeQuests, Identifier loot, String command, Visibility visibility) {
         super(id, category, questTaskString, questTaskDesc, parents, redoParent, needsUnlock, icon, repeatDelay, repeatDaily, maxRepeat, sortingId, isDailyQuest, unlockCondition, visibility);
         this.quests = compositeQuests;
         this.loot = ResourceKey.create(Registries.LOOT_TABLE, loot);
@@ -60,12 +60,12 @@ public class SequentialQuest extends QuestBase {
     }
 
     @Override
-    public ResourceLocation getTypeId() {
+    public Identifier getTypeId() {
         return ID;
     }
 
     @Override
-    public List<ResourceLocation> getSubQuests() {
+    public List<Identifier> getSubQuests() {
         return this.quests;
     }
 
@@ -111,11 +111,11 @@ public class SequentialQuest extends QuestBase {
 
     public static class Builder extends BuilderBase<SequentialQuest, Builder> {
 
-        protected final List<ResourceLocation> compositeQuests = new ArrayList<>();
-        protected final ResourceLocation loot;
+        protected final List<Identifier> compositeQuests = new ArrayList<>();
+        protected final Identifier loot;
         protected String command = "";
 
-        public Builder(ResourceLocation id, String task, ResourceLocation loot) {
+        public Builder(Identifier id, String task, Identifier loot) {
             super(id, task);
             this.loot = loot;
         }
@@ -125,7 +125,7 @@ public class SequentialQuest extends QuestBase {
             return this;
         }
 
-        public Builder addQuest(ResourceLocation quest) {
+        public Builder addQuest(Identifier quest) {
             this.compositeQuests.add(quest);
             return this;
         }
@@ -145,10 +145,10 @@ public class SequentialQuest extends QuestBase {
         }
     }
 
-    private record QuestData(List<ResourceLocation> quests, ResourceLocation loot, Optional<String> command) {
+    private record QuestData(List<Identifier> quests, Identifier loot, Optional<String> command) {
         static final MapCodec<QuestData> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-                        ExtraCodecs.nonEmptyList(ResourceLocation.CODEC.listOf()).fieldOf("quests").forGetter(d -> d.quests),
-                        ResourceLocation.CODEC.fieldOf("loot_table").forGetter(d -> d.loot),
+                        ExtraCodecs.nonEmptyList(Identifier.CODEC.listOf()).fieldOf("quests").forGetter(d -> d.quests),
+                        Identifier.CODEC.fieldOf("loot_table").forGetter(d -> d.loot),
                         Codec.STRING.optionalFieldOf("command").forGetter(d -> d.command)
                 ).apply(inst, QuestData::new)
         );

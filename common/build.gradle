@@ -1,9 +1,20 @@
 plugins {
-    id 'io.github.flemmli97.multiloader.platform-common'
+    id 'net.fabricmc.fabric-loom'
+}
+
+configurations {
+    commonDependency {
+        canBeConsumed = true
+        canBeResolved = true
+    }
 }
 
 dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    compileOnly "net.fabricmc:fabric-loader:${fabric_loader_version}"
     commonDependency(project(path: ":common-api"))
+    compileOnly(project(path: ":common-api"))
+    compileOnly(project(path: ":common-api", configuration: "commonDependency"))
 }
 
 sourceSets.main.resources {

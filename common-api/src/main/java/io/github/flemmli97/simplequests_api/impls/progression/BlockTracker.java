@@ -70,9 +70,8 @@ public class BlockTracker extends ProgressionTrackerBase<Pair<BlockPos, Boolean>
     public void load(Tag tag) {
         try {
             CompoundTag compound = (CompoundTag) tag;
-            ListTag list = compound.getList("interacted", Tag.TAG_INT_ARRAY);
-            list.forEach(t -> this.pos.add(BlockPos.CODEC.parse(NbtOps.INSTANCE, t).getOrThrow()));
-            this.amount = compound.getInt("amount");
+            compound.getListOrEmpty("interacted").forEach(t -> this.pos.add(BlockPos.CODEC.parse(NbtOps.INSTANCE, t).getOrThrow()));
+            this.amount = compound.getIntOr("amount", 0);
         } catch (ClassCastException ignored) {
         }
     }

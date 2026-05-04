@@ -10,7 +10,7 @@ import io.github.flemmli97.simplequests_api.player.ProgressionTrackerKey;
 import io.github.flemmli97.simplequests_api.quest.QuestBase;
 import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
 import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -21,7 +21,7 @@ import java.util.Map;
 public class ProgressionTrackerRegistry {
 
     private static final Map<ProgressionTrackerKey<?, ?>, TrackerFactory<?, ?>> MAP = new HashMap<>();
-    private static final Map<ResourceLocation, ProgressionTrackerKey<?, ?>> KEYS = new HashMap<>();
+    private static final Map<Identifier, ProgressionTrackerKey<?, ?>> KEYS = new HashMap<>();
 
     public static void register() {
         registerSerializer(FishingTracker.KEY, FishingTracker::new);
@@ -64,7 +64,7 @@ public class ProgressionTrackerRegistry {
     }
 
     @SuppressWarnings("unchecked")
-    public static <T, E extends ResolvedQuestTask> ProgressionTrackerKey<T, E> getKey(ResourceLocation id) {
+    public static <T, E extends ResolvedQuestTask> ProgressionTrackerKey<T, E> getKey(Identifier id) {
         return (ProgressionTrackerKey<T, E>) KEYS.get(id);
     }
 

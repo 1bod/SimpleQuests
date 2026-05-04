@@ -7,7 +7,7 @@ import io.github.flemmli97.simplequests_api.player.QuestProgress;
 import io.github.flemmli97.simplequests_api.quest.QuestCategory;
 import io.github.flemmli97.simplequests_api.quest.QuestState;
 import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import org.jetbrains.annotations.NotNull;
 
@@ -24,7 +24,7 @@ public class SimpleQuestImplAPI {
      * @param onFullfill Gets run when the predicate matches. Usually used for sending a message to the player to tell of the completion
      * @return The completed quests
      */
-    public static <V, R extends ResolvedQuestTask> Map<ResourceLocation, QuestState> trigger(ServerPlayer serverPlayer, ProgressionTrackerKey<V, R> key, V with, QuestTriggerHook<R> onFullfill) {
+    public static <V, R extends ResolvedQuestTask> Map<Identifier, QuestState> trigger(ServerPlayer serverPlayer, ProgressionTrackerKey<V, R> key, V with, QuestTriggerHook<R> onFullfill) {
         return trigger(serverPlayer, key, with, onFullfill, "");
     }
 
@@ -36,7 +36,7 @@ public class SimpleQuestImplAPI {
      * @param onFullfill Gets run when the predicate matches. Usually used for sending a message to the player to tell of the completion
      * @return The completed quests
      */
-    public static <V, R extends ResolvedQuestTask> Map<ResourceLocation, QuestState> trigger(ServerPlayer serverPlayer, ProgressionTrackerKey<V, R> key, V with, QuestTriggerHook<R> onFullfill, @NotNull String trigger) {
+    public static <V, R extends ResolvedQuestTask> Map<Identifier, QuestState> trigger(ServerPlayer serverPlayer, ProgressionTrackerKey<V, R> key, V with, QuestTriggerHook<R> onFullfill, @NotNull String trigger) {
         return PlayerData.get(serverPlayer).trigger(key, with, onFullfill, trigger);
     }
 
@@ -48,7 +48,7 @@ public class SimpleQuestImplAPI {
      * @param sendFailMessage If true and player has no active quests notifies the player
      * @return The quests that got partially or fully completed
      */
-    public static <T extends ResolvedQuestTask> Map<ResourceLocation, QuestState> submit(ServerPlayer serverPlayer, @NotNull String trigger, boolean sendFailMessage) {
+    public static <T extends ResolvedQuestTask> Map<Identifier, QuestState> submit(ServerPlayer serverPlayer, @NotNull String trigger, boolean sendFailMessage) {
         return PlayerData.get(serverPlayer).submit(trigger, sendFailMessage);
     }
 

@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -62,7 +62,7 @@ public class QuestUtils {
         return Optional.of(stack);
     }
 
-    public static int getAmount(NumberProvider provider, LootContext ctx, PlayerQuestData data, ResourceLocation quest) {
+    public static int getAmount(NumberProvider provider, LootContext ctx, PlayerQuestData data, Identifier quest) {
         if (!(provider instanceof QuestNumberProvider.ContextMultiplierNumberProvider mult))
             return provider.getInt(ctx);
         return Math.round(mult.getFloatWith(ctx, () -> (float) data.getTimesCompleted(quest)));
@@ -78,10 +78,10 @@ public class QuestUtils {
         MutableComponent comp = Component.literal("[#" + holders.key().location() + "]");
         if (tagEntries.isEmpty()) {
             comp.setStyle(Style.EMPTY
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("simplequests_api.empty_tag"))));
+                    .withHoverEvent(new HoverEvent.ShowText(Component.translatable("simplequests_api.empty_tag"))));
         } else if (tagEntries.size() == 1) {
             comp.setStyle(Style.EMPTY
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, tagEntries.get(0).withStyle(ChatFormatting.AQUA))));
+                    .withHoverEvent(new HoverEvent.ShowText(tagEntries.get(0).withStyle(ChatFormatting.AQUA))));
         } else {
             MutableComponent items = null;
             for (MutableComponent c : tagEntries) {
@@ -92,7 +92,7 @@ public class QuestUtils {
             }
             items.append("]");
             comp.setStyle(Style.EMPTY
-                    .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, items.withStyle(ChatFormatting.AQUA))));
+                    .withHoverEvent(new HoverEvent.ShowText(items.withStyle(ChatFormatting.AQUA))));
         }
         return comp;
     }

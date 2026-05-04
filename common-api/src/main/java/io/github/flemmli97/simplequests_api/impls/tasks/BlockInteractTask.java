@@ -13,13 +13,13 @@ import io.github.flemmli97.simplequests_api.quest.entry.QuestTask;
 import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
 import io.github.flemmli97.simplequests_api.util.DescriptiveValue;
 import io.github.flemmli97.simplequests_api.util.QuestUtils;
-import net.minecraft.advancements.critereon.BlockPredicate;
-import net.minecraft.advancements.critereon.EntityPredicate;
-import net.minecraft.advancements.critereon.ItemPredicate;
+import net.minecraft.advancements.criterion.BlockPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
+import net.minecraft.advancements.criterion.ItemPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -36,7 +36,7 @@ import java.util.Optional;
  */
 public class BlockInteractTask implements QuestTask<BlockInteractTask.BlockInteractTaskResolved> {
 
-    public static final QuestEntryKey<BlockInteractTask> ID = new QuestEntryKey<>(ResourceLocation.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "block_interact"));
+    public static final QuestEntryKey<BlockInteractTask> ID = new QuestEntryKey<>(Identifier.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "block_interact"));
     public static final MapCodec<BlockInteractTask> CODEC = RecordCodecBuilder.mapCodec((instance) ->
             instance.group(Codec.BOOL.fieldOf("use").forGetter(d -> d.use),
                     Codec.BOOL.optionalFieldOf("allow_dupes").forGetter(d -> d.allowDupes ? Optional.of(true) : Optional.empty()),
@@ -172,7 +172,7 @@ public class BlockInteractTask implements QuestTask<BlockInteractTask.BlockInter
             if (use != this.use)
                 return false;
             boolean b = (this.heldItem == null || this.heldItem.value().test(player.getMainHandItem())) &&
-                    (this.blockPredicate == null || this.blockPredicate.value().matches(player.serverLevel(), pos));
+                    (this.blockPredicate == null || this.blockPredicate.value().matches(player.level(), pos));
             if (b && this.consumeItem && !player.isCreative()) {
                 player.getMainHandItem().shrink(1);
             }

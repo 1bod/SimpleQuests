@@ -1,9 +1,11 @@
 plugins {
-    id 'fabric-loom'
-    id 'com.matthewprenger.cursegradle' version '1.4.0'
-    id 'com.modrinth.minotaur' version '2.+'
-    id 'io.github.flemmli97.multiloader.platform-fabric'
+    id 'net.fabricmc.fabric-loom'
+    id 'maven-publish'
 }
+
+version = "${minecraft_version}-${mod_version}"
+group = maven_group
+base.archivesName = mod_id
 
 repositories {
     mavenCentral()
@@ -16,13 +18,135 @@ repositories {
     }
 }
 
+// platform-fabric plugin inlined and updated for loom 1.16+ / unobfuscated MC 26.1.2
+loom {
+    def aw = file("src/main/resources/${mod_id}.accesswidener")
+    if (aw.exists()) {
+        accessWidenerPath.set(aw)
+    }
+    mixin {
+        useLegacyMixinAp = false
+    }
+    runs {
+        client {
+            client()
+            vmArgs '-Dmixin.debug.export=true'
+        }
+        server {
+            server()
+        }
+    }
+}
+
 dependencies {
-    modImplementation "me.lucko:fabric-permissions-api:${rootProject.fabric_permissions_api}"
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    // No mappings block - MC 26.1.2 is unobfuscated
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${propertyWithFallback('fabric_api_version', 'fabric_version')}"
+    compileOnly(project(':common'))
+    compileOnly(project(path: ':common', configuration: 'commonDependency'))
 
-    modCompileOnly("dev.ftb.mods:ftb-ranks-fabric:${rootProject.ftb_ranks}")
+    // SimpleQuests-specific
+    implementation "me.lucko:fabric-permissions-api:${rootProject.fabric_permissions_api}"
+    // ftb-ranks disabled: compiled against old intermediary mappings, incompatible with MC 26.1.2
+    // compileOnly("dev.ftb.mods:ftb-ranks-fabric:${rootProject.ftb_ranks}")
 
-    // Jar-Jar only in the remapped jar but we cant use that
-    modRuntimeOnly "io.github.flemmli97:lingua_bib:${lingua_bib}-fabric"
-    implementation(project(path: ":fabric-api", configuration: "namedElements"))
+    implementation(project(path: ":fabric-api"))
     include(project(path: ":fabric-api"))
+}
+
+processResources {
+    from(project(":common").sourceSets.main.resources)
+    exclude '**/accesstransformer.cfg'
+
+    def props = [
+        "version": project.version,
+        "mcversion": minecraft_version,
+        "fabric_version": fabric_version,
+        "homepage_fabric": project.hasProperty("curse_page_fabric") ? curse_page_fabric : ""
+    ]
+    inputs.properties(props)
+    filesMatching("fabric.mod.json") {
+        expand(props)
+    }
+}
+
+tasks.named('compileJava', JavaCompile) {
+    source(project(":common").sourceSets.main.allSource)
+}
+
+
+def propertyWithFallback(String name, String fallback) {
+    return project.hasProperty(name) ? project."${name}" : project."${fallback}"
+}
+
+var hasCurseforge = tasks.findByName("curseforge") != null
+if (hasCurseforge) {
+    curseforge {
+        apiKey = findProperty('curseApiToken') ?: '0'
+        project {
+            id = "${propertyWithFallback("curseforge_id", "curse_id_fabric")}"
+            "${propertyWithFallback("curseforge_versions", "curse_versions")}".split(', ').each {
+                addGameVersion "${it}"
+            }
+            addGameVersion 'Fabric'
+            mainArtifact(jar.archiveFile) {
+                def txt = changelog(1).replace('\n-', '\n\n- ')
+                txt = txt + '\n\n' + "For past versions see: ${full_changelog}"
+                changelog = txt
+                changelogType = 'markdown'
+                releaseType = 'release'
+            }
+            var dep = propertyWithFallback('curseforge_dep_fabric', 'curse_dep_fabric')
+            if (!"${dep}".isEmpty()) {
+                relations {
+                    "${dep}".split(', ').each { requiredDependency "${it}" }
+                }
+            }
+        }
+    }
+    tasks.getByName('curseforge').dependsOn build
+}
+
+var hasModrinth = tasks.findByName("modrinth") != null
+if (hasModrinth) {
+    modrinth {
+        token = findProperty('modrinthApiToken') ?: '0'
+        projectId = "${modrinth_id}"
+        versionNumber = version
+        versionName = jar.archiveFileName
+        changelog = changelog(1) + '\n\n' + "For past versions see: ${full_changelog}"
+        versionType = 'release'
+        uploadFile = jar
+        gameVersions = "${modrinth_versions}".split(', ').toList()
+        loaders = ['fabric']
+        dependencies {
+            if (!"${modrinth_dep_fabric}".isEmpty()) {
+                "${modrinth_dep_fabric}".split(', ').each { required.project "${it}" }
+            }
+        }
+    }
+    tasks.getByName('modrinth').dependsOn build
+}
+
+tasks.register('cleanLocalPublish') {
+    group = 'publishing'
+    dependsOn ':common:clean', clean, publishToMavenLocal
+    publishToMavenLocal.mustRunAfter ':common:clean', clean
+}
+
+tasks.register('cleanPublish') {
+    group = 'publishing'
+    dependsOn ':common:clean', clean, publish
+    publish.mustRunAfter ':common:clean', clean
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+            artifactId = project.mod_id
+            suppressPomMetadataWarningsFor('runtimeElements')
+        }
+    }
 }

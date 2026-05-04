@@ -9,9 +9,9 @@ import io.github.flemmli97.simplequests_api.quest.QuestBase;
 import io.github.flemmli97.simplequests_api.quest.QuestCategory;
 import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
 import io.github.flemmli97.simplequests_api.registry.QuestBaseRegistry;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
@@ -28,33 +28,33 @@ import java.util.function.Function;
  */
 public class CompositeQuest extends QuestBase {
 
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "composite_quest");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "composite_quest");
 
     public static final Function<QuestBaseRegistry.CodecContext, MapCodec<CompositeQuest>> CODEC = ctx ->
-            QuestBase.buildCodec(ExtraCodecs.nonEmptyList(ResourceLocation.CODEC.listOf()).fieldOf("quests")
+            QuestBase.buildCodec(ExtraCodecs.nonEmptyList(Identifier.CODEC.listOf()).fieldOf("quests")
                     .forGetter(q -> q.compositeQuests), ctx, (id, task, quests) -> {
                 Builder builder = new Builder(id, task);
                 quests.forEach(builder::addQuest);
                 return builder;
             });
 
-    private final List<ResourceLocation> compositeQuests;
+    private final List<Identifier> compositeQuests;
 
-    protected CompositeQuest(ResourceLocation id, QuestCategory category, String questTaskString, List<String> questTaskDesc, List<ResourceLocation> parents, boolean redoParent, boolean needsUnlock,
+    protected CompositeQuest(Identifier id, QuestCategory category, String questTaskString, List<String> questTaskDesc, List<Identifier> parents, boolean redoParent, boolean needsUnlock,
                              ItemStack icon, int repeatDelay, int repeatDaily, int maxRepeat,
                              int sortingId, boolean isDailyQuest, EntityPredicate unlockCondition,
-                             List<ResourceLocation> compositeQuests, Visibility visibility) {
+                             List<Identifier> compositeQuests, Visibility visibility) {
         super(id, category, questTaskString, questTaskDesc, parents, redoParent, needsUnlock, icon, repeatDelay, repeatDaily, maxRepeat, sortingId, isDailyQuest, unlockCondition, visibility);
         this.compositeQuests = compositeQuests;
     }
 
     @Override
-    public ResourceLocation getTypeId() {
+    public Identifier getTypeId() {
         return ID;
     }
 
     @Override
-    public List<ResourceLocation> getSubQuests() {
+    public List<Identifier> getSubQuests() {
         return this.compositeQuests;
     }
 
@@ -87,9 +87,9 @@ public class CompositeQuest extends QuestBase {
 
     public static class Builder extends BuilderBase<CompositeQuest, Builder> {
 
-        protected final List<ResourceLocation> compositeQuests = new ArrayList<>();
+        protected final List<Identifier> compositeQuests = new ArrayList<>();
 
-        public Builder(ResourceLocation id, String task) {
+        public Builder(Identifier id, String task) {
             super(id, task);
         }
 
@@ -98,7 +98,7 @@ public class CompositeQuest extends QuestBase {
             return this;
         }
 
-        public Builder addQuest(ResourceLocation quest) {
+        public Builder addQuest(Identifier quest) {
             this.compositeQuests.add(quest);
             return this;
         }

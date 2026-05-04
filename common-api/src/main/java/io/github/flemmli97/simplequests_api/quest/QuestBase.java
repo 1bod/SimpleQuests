@@ -12,12 +12,12 @@ import io.github.flemmli97.simplequests_api.registry.QuestBaseRegistry;
 import io.github.flemmli97.simplequests_api.util.JsonCodecs;
 import io.github.flemmli97.simplequests_api.util.QuestUtils;
 import net.minecraft.advancements.CriteriaTriggers;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -43,9 +43,9 @@ public abstract class QuestBase implements Comparable<QuestBase> {
     public static final String TYPE_ID = "type";
     public static final String ID_FIELD = "id";
 
-    public final ResourceLocation id;
+    public final Identifier id;
     public final QuestCategory category;
-    public final List<ResourceLocation> neededParentQuests;
+    public final List<Identifier> neededParentQuests;
 
     public final int repeatDelay, repeatDaily, maxRepeat;
 
@@ -64,7 +64,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
 
     public final Visibility visibility;
 
-    public QuestBase(ResourceLocation id, QuestCategory category, String name, List<String> description, List<ResourceLocation> parents, boolean redoParent, boolean needsUnlock,
+    public QuestBase(Identifier id, QuestCategory category, String name, List<String> description, List<Identifier> parents, boolean redoParent, boolean needsUnlock,
                      ItemStack icon, int repeatDelay, int repeatDaily, int maxRepeat, int sortingId,
                      boolean isDailyQuest, EntityPredicate unlockCondition, Visibility visibility) {
         this.id = id;
@@ -86,7 +86,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
 
     public static void runCommand(ServerPlayer player, String command) {
         if (!command.isEmpty())
-            player.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(4), command);
+            player.level().getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack().withPermission(net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS), command);
     }
 
     public static <T extends QuestBase, R, B extends BuilderBase<T, B>> MapCodec<T> buildCodec(RecordCodecBuilder<T, R> codec, QuestBaseRegistry.CodecContext codecType, QuestBuildFactory<R, B> fact) {
@@ -107,13 +107,13 @@ public abstract class QuestBase implements Comparable<QuestBase> {
                         Codec.INT.optionalFieldOf("repeat_daily").forGetter(q -> q.repeatDaily != 0 || codecType.full() ? Optional.of(q.repeatDaily) : Optional.empty()),
                         Codec.INT.optionalFieldOf("max_repeat").forGetter(q -> q.maxRepeat != 0 || codecType.full() ? Optional.of(q.maxRepeat) : Optional.empty()),
 
-                        JsonCodecs.listOrInline(ResourceLocation.CODEC).optionalFieldOf("parent_id").forGetter(q -> !q.neededParentQuests.isEmpty() || codecType.full() ? Optional.of(q.neededParentQuests) : Optional.empty()),
+                        JsonCodecs.listOrInline(Identifier.CODEC).optionalFieldOf("parent_id").forGetter(q -> !q.neededParentQuests.isEmpty() || codecType.full() ? Optional.of(q.neededParentQuests) : Optional.empty()),
                         Codec.BOOL.optionalFieldOf("redo_parent").forGetter(q -> q.redoParent || codecType.full() ? Optional.of(q.redoParent) : Optional.empty()),
                         Codec.BOOL.optionalFieldOf("need_unlock").forGetter(q -> q.needsUnlock || codecType.full() ? Optional.of(q.needsUnlock) : Optional.empty()),
                         EntityPredicate.CODEC.optionalFieldOf("unlock_condition").forGetter(q -> Optional.ofNullable(q.unlockCondition)),
 
-                        ResourceLocation.CODEC.optionalFieldOf(ID_FIELD).forGetter(q -> codecType.withId() ? Optional.of(q.id) : Optional.empty()),
-                        ResourceLocation.CODEC.optionalFieldOf("category").forGetter(q -> q.category != QuestCategory.DEFAULT_CATEGORY ? Optional.of(q.category.id) : Optional.empty()),
+                        Identifier.CODEC.optionalFieldOf(ID_FIELD).forGetter(q -> codecType.withId() ? Optional.of(q.id) : Optional.empty()),
+                        Identifier.CODEC.optionalFieldOf("category").forGetter(q -> q.category != QuestCategory.DEFAULT_CATEGORY ? Optional.of(q.category.id) : Optional.empty()),
                         Codec.STRING.fieldOf("name").forGetter(q -> q.name),
                         JsonCodecs.listOrInline(Codec.STRING).optionalFieldOf("description").forGetter(q -> !q.description.isEmpty() || codecType.full() ? Optional.of(q.description) : Optional.empty())
                 ).apply(instance, (sort, isDaily, visibility, r, icon, repeatDelay, daily, maxRepeat, parent, redo_parent, unlock, unlockCondition, id, cat, task, desc) -> {
@@ -143,7 +143,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
         );
     }
 
-    public abstract ResourceLocation getTypeId();
+    public abstract Identifier getTypeId();
 
     public boolean isUnlocked(ServerPlayer player) {
         return this.unlockCondition == null || this.unlockCondition.matches(player, player);
@@ -197,7 +197,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
         return this.icon.copy();
     }
 
-    public List<ResourceLocation> getSubQuests() {
+    public List<Identifier> getSubQuests() {
         return List.of();
     }
 
@@ -223,9 +223,9 @@ public abstract class QuestBase implements Comparable<QuestBase> {
     public void onComplete(ServerPlayer player) {
         ResourceKey<LootTable> lootID = this.getLoot();
         if (lootID != null) {
-            LootTable lootTable = player.getServer().reloadableRegistries().getLootTable(lootID);
+            LootTable lootTable = player.level().getServer().reloadableRegistries().getLootTable(lootID);
             CriteriaTriggers.GENERATE_LOOT.trigger(player, lootID);
-            LootParams params = new LootParams.Builder(player.serverLevel())
+            LootParams params = new LootParams.Builder(player.level())
                     .withParameter(LootContextParams.ORIGIN, player.position())
                     .withParameter(LootContextParams.DAMAGE_SOURCE, player.damageSources().magic())
                     .withParameter(LootContextParams.THIS_ENTITY, player)
@@ -273,9 +273,9 @@ public abstract class QuestBase implements Comparable<QuestBase> {
 
     public static abstract class BuilderBase<Q extends QuestBase, T extends BuilderBase<Q, T>> {
 
-        protected final ResourceLocation id;
+        protected final Identifier id;
         protected QuestCategory category = QuestCategory.DEFAULT_CATEGORY;
-        protected final List<ResourceLocation> neededParentQuests = new ArrayList<>();
+        protected final List<Identifier> neededParentQuests = new ArrayList<>();
 
         protected int repeatDelay, repeatDaily, maxRepeat;
         protected String repeatDelayString;
@@ -293,7 +293,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
 
         protected Visibility visibility = Visibility.DEFAULT;
 
-        protected BuilderBase(ResourceLocation id, String name) {
+        protected BuilderBase(Identifier id, String name) {
             this.id = id;
             this.name = name;
         }
@@ -308,7 +308,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
             return this.asThis();
         }
 
-        public T addParent(ResourceLocation parent) {
+        public T addParent(Identifier parent) {
             this.neededParentQuests.add(parent);
             return this.asThis();
         }
@@ -376,7 +376,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
 
     public interface QuestBuildFactory<R, B> {
 
-        B create(ResourceLocation id, String task, R data);
+        B create(Identifier id, String task, R data);
     }
 
     public enum Visibility {

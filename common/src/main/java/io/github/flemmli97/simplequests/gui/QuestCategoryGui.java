@@ -8,7 +8,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.MenuProvider;
@@ -32,7 +32,7 @@ public class QuestCategoryGui extends ServerOnlyScreenHandler<Object> {
     public static int ENTRY_PER_PAGE = 12;
 
     private int page, maxPages;
-    private List<ResourceLocation> categories;
+    private List<Identifier> categories;
     private final ServerPlayer player;
 
     protected QuestCategoryGui(int syncId, Inventory playerInventory) {
@@ -79,7 +79,7 @@ public class QuestCategoryGui extends ServerOnlyScreenHandler<Object> {
     protected void fillInventoryWith(Player player, SeparateInv inv, Object additionalData) {
         if (!(player instanceof ServerPlayer serverPlayer))
             return;
-        Map<ResourceLocation, QuestCategory> categoryMap = QuestsManager.instance().getSelectableCategories(null);
+        Map<Identifier, QuestCategory> categoryMap = QuestsManager.instance().getSelectableCategories(null);
         this.categories = new ArrayList<>(categoryMap.keySet());
         this.categories.removeIf(res -> QuestsManager.instance().getQuestsForCategory(categoryMap.get(res)).isEmpty());
         this.maxPages = (this.categories.size() - 1) / ENTRY_PER_PAGE;
@@ -104,7 +104,7 @@ public class QuestCategoryGui extends ServerOnlyScreenHandler<Object> {
     }
 
     private void flipPage() {
-        Map<ResourceLocation, QuestCategory> categoryMap = QuestsManager.instance().getSelectableCategories(null);
+        Map<Identifier, QuestCategory> categoryMap = QuestsManager.instance().getSelectableCategories(null);
         int id = this.page * ENTRY_PER_PAGE;
         for (int i = 0; i < 54; i++) {
             if (i == 0) {
@@ -152,10 +152,11 @@ public class QuestCategoryGui extends ServerOnlyScreenHandler<Object> {
         CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
         if (customData == null)
             return false;
-        Optional<ResourceLocation> opt = customData.read(ResourceLocation.CODEC.fieldOf(STACK_NBT_ID)).result();
+        String catStr = customData.copyTag().getStringOr(STACK_NBT_ID, "");
+        Optional<Identifier> opt = catStr.isEmpty() ? Optional.empty() : Optional.of(Identifier.parse(catStr));
         if (opt.isEmpty())
             return false;
-        ResourceLocation id = opt.get();
+        Identifier id = opt.get();
         QuestCategory category = QuestsManager.instance().getQuestCategory(id, null);
         if (category == null) {
             SimpleQuests.LOGGER.error("No such category {}", id);
@@ -163,7 +164,7 @@ public class QuestCategoryGui extends ServerOnlyScreenHandler<Object> {
         }
         player.closeContainer();
         QuestGui.playSongToPlayer(player, SoundEvents.UI_BUTTON_CLICK, 1, 1f);
-        player.getServer().execute(() -> QuestGui.openGui(player, category));
+        player.level().getServer().execute(() -> QuestGui.openGui(player, category));
         QuestGui.playSongToPlayer(player, SoundEvents.UI_BUTTON_CLICK, 1, 1f);
         return true;
     }

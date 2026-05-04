@@ -1,7 +1,7 @@
 package io.github.flemmli97.simplequests_api;
 
 import io.github.flemmli97.simplequests_api.player.PlayerQuestData;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -22,9 +22,9 @@ public class SimpleQuestsAPI {
 
     public static final Logger LOGGER = LogManager.getLogger("simplequests_api");
 
-    public static LootContext createContext(PlayerQuestData data, @Nullable ResourceLocation quest) {
+    public static LootContext createContext(PlayerQuestData data, @Nullable Identifier quest) {
         ServerPlayer player = data.getPlayer();
-        LootParams params = new LootParams.Builder(player.serverLevel())
+        LootParams params = new LootParams.Builder(player.level())
                 .withParameter(LootContextParams.ORIGIN, player.position())
                 .withParameter(LootContextParams.THIS_ENTITY, player)
                 .create(LootContextParamSets.ADVANCEMENT_ENTITY);

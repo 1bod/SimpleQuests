@@ -1,11 +1,21 @@
 plugins {
-    id 'io.github.flemmli97.multiloader.platform-common'
+    id 'net.fabricmc.fabric-loom'
+    id 'maven-publish'
 }
 
-archivesBaseName = rootProject.api_mod_id
+base.archivesName = rootProject.api_mod_id
 version = "${project.minecraft_version}-${rootProject.api_version}-common"
 
+configurations {
+    commonDependency {
+        canBeConsumed = true
+        canBeResolved = true
+    }
+}
+
 dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    compileOnly "net.fabricmc:fabric-loader:${fabric_loader_version}"
     implementation "io.github.flemmli97:lingua_bib:${lingua_bib}-common"
 }
 

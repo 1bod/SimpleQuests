@@ -13,10 +13,10 @@ import io.github.flemmli97.simplequests_api.quest.entry.ResolvedQuestTask;
 import io.github.flemmli97.simplequests_api.util.DescriptiveValue;
 import io.github.flemmli97.simplequests_api.util.JsonCodecs;
 import io.github.flemmli97.simplequests_api.util.QuestUtils;
-import net.minecraft.advancements.critereon.EntityPredicate;
+import net.minecraft.advancements.criterion.EntityPredicate;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.storage.loot.LootContext;
 
@@ -25,7 +25,7 @@ import java.util.function.Predicate;
 
 public class PredicateTask implements QuestTask<PredicateTask.PredicateTaskResolved> {
 
-    public static final QuestEntryKey<PredicateTask> ID = new QuestEntryKey<>(ResourceLocation.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "predicates"));
+    public static final QuestEntryKey<PredicateTask> ID = new QuestEntryKey<>(Identifier.fromNamespaceAndPath(SimpleQuestsAPI.MODID, "predicates"));
     public static final MapCodec<PredicateTask> CODEC = RecordCodecBuilder.mapCodec((instance) ->
             instance.group(JsonCodecs.nonEmptyList(DescriptiveValue.codecDesc(EntityPredicate.CODEC), "entity predicates can't be empty").fieldOf("predicates").forGetter(d -> d.predicates),
                     Codec.STRING.optionalFieldOf("description").forGetter(d -> QuestUtils.optStr(d.description)),

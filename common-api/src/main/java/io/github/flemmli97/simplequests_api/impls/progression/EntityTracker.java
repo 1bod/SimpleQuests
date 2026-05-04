@@ -5,8 +5,8 @@ import io.github.flemmli97.simplequests_api.impls.tasks.EntityInteractTask;
 import io.github.flemmli97.simplequests_api.player.ProgressionTrackerKey;
 import io.github.flemmli97.simplequests_api.player.QuestProgress;
 import net.minecraft.ChatFormatting;
+import net.minecraft.nbt.LongArrayTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -53,7 +53,7 @@ public class EntityTracker extends ProgressionTrackerBase<Entity, EntityInteract
     @Override
     public Tag save() {
         ListTag list = new ListTag();
-        this.entities.forEach(uuid -> list.add(NbtUtils.createUUID(uuid)));
+        this.entities.forEach(uuid -> list.add(new LongArrayTag(new long[]{uuid.getMostSignificantBits(), uuid.getLeastSignificantBits()})));
         return list;
     }
 
@@ -61,7 +61,10 @@ public class EntityTracker extends ProgressionTrackerBase<Entity, EntityInteract
     public void load(Tag tag) {
         try {
             ListTag list = (ListTag) tag;
-            list.forEach(t -> this.entities.add(NbtUtils.loadUUID(t)));
+            list.forEach(t -> t.asLongArray().ifPresent(arr -> {
+                if (arr.length == 2)
+                    this.entities.add(new UUID(arr[0], arr[1]));
+            }));
         } catch (ClassCastException ignored) {
         }
     }

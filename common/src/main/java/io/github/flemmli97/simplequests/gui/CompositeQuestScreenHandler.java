@@ -1,7 +1,6 @@
 package io.github.flemmli97.simplequests.gui;
 
 import com.mojang.datafixers.util.Pair;
-import com.mojang.serialization.Codec;
 import io.github.flemmli97.simplequests.SimpleQuests;
 import io.github.flemmli97.simplequests.data.PlayerData;
 import io.github.flemmli97.simplequests.gui.inv.SeparateInv;
@@ -15,7 +14,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.MenuProvider;
@@ -38,7 +37,7 @@ import java.util.stream.Collectors;
 
 public class CompositeQuestScreenHandler extends ServerOnlyScreenHandler<CompositeQuestScreenHandler.GuiData> {
 
-    private List<ResourceLocation> quests;
+    private List<Identifier> quests;
     private final CompositeQuest quest;
     private final QuestCategory category;
     private final boolean canGoBack;
@@ -72,11 +71,7 @@ public class CompositeQuestScreenHandler extends ServerOnlyScreenHandler<Composi
         ItemStack stack = quest.getIcon();
         stack.set(DataComponents.CUSTOM_NAME, quest.getName(player).setStyle(QuestGui.NAME_STYLE));
         if (data.isActive(quest)) {
-            stack.enchant(player.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.UNBREAKING), 1);
-            if (stack.has(DataComponents.STORED_ENCHANTMENTS))
-                stack.set(DataComponents.STORED_ENCHANTMENTS, stack.get(DataComponents.STORED_ENCHANTMENTS).withTooltip(false));
-            else if (stack.has(DataComponents.ENCHANTMENTS))
-                stack.set(DataComponents.ENCHANTMENTS, stack.get(DataComponents.ENCHANTMENTS).withTooltip(false));
+            stack.enchant(player.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.UNBREAKING), 1);
         }
         List<Component> lore = new ArrayList<>(QuestGui.questComponents(data, quest, PlayerData.AcceptType.ACCEPT));
         stack.set(DataComponents.LORE, new ItemLore(lore));
@@ -88,7 +83,7 @@ public class CompositeQuestScreenHandler extends ServerOnlyScreenHandler<Composi
     protected void fillInventoryWith(Player player, SeparateInv inv, GuiData additionalData) {
         if (!(player instanceof ServerPlayer serverPlayer))
             return;
-        Map<ResourceLocation, Quest> questMap = additionalData.quest.getSubQuests()
+        Map<Identifier, Quest> questMap = additionalData.quest.getSubQuests()
                 .stream().map(r -> Pair.of(r, QuestsManager.instance().getQuest(r)))
                 .filter(p -> p.getSecond() instanceof Quest).collect(Collectors.toMap(
                         Pair::getFirst,
@@ -128,7 +123,7 @@ public class CompositeQuestScreenHandler extends ServerOnlyScreenHandler<Composi
     protected boolean handleSlotClicked(ServerPlayer player, int index, Slot slot, int clickType) {
         if (index == 0) {
             player.closeContainer();
-            player.getServer().execute(() -> QuestGui.openGui(player, this.category, this.canGoBack, this.page));
+            player.level().getServer().execute(() -> QuestGui.openGui(player, this.category, this.canGoBack, this.page));
             QuestGui.playSongToPlayer(player, SoundEvents.UI_BUTTON_CLICK, 1, 1f);
             return true;
         }
@@ -140,7 +135,8 @@ public class CompositeQuestScreenHandler extends ServerOnlyScreenHandler<Composi
             QuestGui.playSongToPlayer(player, SoundEvents.VILLAGER_NO, 1, 1f);
             return false;
         }
-        Optional<Integer> opt = customData.read(Codec.INT.fieldOf(QuestGui.STACK_NBT_ID)).result();
+        int idxRaw = customData.copyTag().getIntOr(QuestGui.STACK_NBT_ID, Integer.MIN_VALUE);
+        Optional<Integer> opt = idxRaw == Integer.MIN_VALUE ? Optional.empty() : Optional.of(idxRaw);
         if (opt.isEmpty())
             return false;
         int idx = opt.get();
@@ -158,7 +154,7 @@ public class CompositeQuestScreenHandler extends ServerOnlyScreenHandler<Composi
                     QuestGui.playSongToPlayer(player, SoundEvents.VILLAGER_NO, 1, 1f);
             } else {
                 player.closeContainer();
-                player.getServer().execute(() -> QuestGui.openGui(player, this.category, this.canGoBack, this.page));
+                player.level().getServer().execute(() -> QuestGui.openGui(player, this.category, this.canGoBack, this.page));
                 QuestGui.playSongToPlayer(player, SoundEvents.VILLAGER_NO, 1, 1f);
             }
         }, "simplequests.gui.confirm");
