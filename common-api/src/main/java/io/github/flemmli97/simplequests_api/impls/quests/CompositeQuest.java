@@ -41,10 +41,10 @@ public class CompositeQuest extends QuestBase {
     private final List<Identifier> compositeQuests;
 
     protected CompositeQuest(Identifier id, QuestCategory category, String questTaskString, List<String> questTaskDesc, List<Identifier> parents, boolean redoParent, boolean needsUnlock,
-                             ItemStack icon, int repeatDelay, int repeatDaily, int maxRepeat,
+                             String iconId, int repeatDelay, int repeatDaily, int maxRepeat,
                              int sortingId, boolean isDailyQuest, EntityPredicate unlockCondition,
                              List<Identifier> compositeQuests, Visibility visibility) {
-        super(id, category, questTaskString, questTaskDesc, parents, redoParent, needsUnlock, icon, repeatDelay, repeatDaily, maxRepeat, sortingId, isDailyQuest, unlockCondition, visibility);
+        super(id, category, questTaskString, questTaskDesc, parents, redoParent, needsUnlock, iconId, repeatDelay, repeatDaily, maxRepeat, sortingId, isDailyQuest, unlockCondition, visibility);
         this.compositeQuests = compositeQuests;
     }
 
@@ -106,7 +106,7 @@ public class CompositeQuest extends QuestBase {
         @Override
         public CompositeQuest build() {
             CompositeQuest quest = new CompositeQuest(this.id, this.category, this.name, this.description, this.neededParentQuests, this.redoParent, this.needsUnlock,
-                    this.icon, this.repeatDelay, this.repeatDaily, this.maxRepeat, this.sortingId, this.isDailyQuest,
+                    this.iconId, this.repeatDelay, this.repeatDaily, this.maxRepeat, this.sortingId, this.isDailyQuest,
                     this.unlockCondition, this.compositeQuests, this.visibility);
             quest.setDelayString(this.repeatDelayString);
             return quest;

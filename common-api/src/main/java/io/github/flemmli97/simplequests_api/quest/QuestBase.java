@@ -56,7 +56,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
 
     public final int sortingId;
 
-    private final ItemStack icon;
+    private final String iconId;
 
     String repeatDelayString;
 
@@ -65,7 +65,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
     public final Visibility visibility;
 
     public QuestBase(Identifier id, QuestCategory category, String name, List<String> description, List<Identifier> parents, boolean redoParent, boolean needsUnlock,
-                     ItemStack icon, int repeatDelay, int repeatDaily, int maxRepeat, int sortingId,
+                     String iconId, int repeatDelay, int repeatDaily, int maxRepeat, int sortingId,
                      boolean isDailyQuest, EntityPredicate unlockCondition, Visibility visibility) {
         this.id = id;
         this.category = category == null ? QuestCategory.DEFAULT_CATEGORY : category;
@@ -78,7 +78,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
         this.repeatDaily = repeatDaily;
         this.maxRepeat = maxRepeat;
         this.sortingId = sortingId;
-        this.icon = icon;
+        this.iconId = iconId == null ? "" : iconId;
         this.isDailyQuest = isDailyQuest;
         this.unlockCondition = unlockCondition;
         this.visibility = visibility;
@@ -97,7 +97,11 @@ public abstract class QuestBase implements Comparable<QuestBase> {
                                 .xmap(opt -> opt.map(Visibility::valueOf).orElse(Visibility.DEFAULT), vis -> vis != Visibility.DEFAULT || codecType.full() ? Optional.of(vis.toString()) : Optional.empty()).forGetter(q -> q.visibility),
                         codec,
 
-                        JsonCodecs.ITEM_STACK_CODEC.optionalFieldOf("icon").forGetter(q -> QuestUtils.defaultChecked(q.getIcon(), codecType.full() ? null : Items.PAPER)),
+                        Codec.STRING.optionalFieldOf("icon").forGetter(q -> {
+                            String id = q.getIconId().isEmpty() ? "minecraft:paper" : q.getIconId();
+                            if (!codecType.full() && id.equals("minecraft:paper")) return Optional.empty();
+                            return Optional.of(id);
+                        }),
                         Codec.either(Codec.INT, Codec.STRING).optionalFieldOf("repeat_delay")
                                 .forGetter(q -> {
                                     if (q.repeatDelayString != null)
@@ -127,7 +131,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
                         builder.setRedoParent();
                     if (unlock.orElse(false))
                         builder.needsUnlocking();
-                    builder.withIcon(icon.orElse(new ItemStack(Items.PAPER)));
+                    builder.withIconId(icon.orElse(""));
                     repeatDelay.ifPresent(d -> {
                         d.ifLeft(builder::setRepeatDelay);
                         d.ifRight(builder::setRepeatDelay);
@@ -193,8 +197,20 @@ public abstract class QuestBase implements Comparable<QuestBase> {
         return List.of();
     }
 
+    public String getIconId() {
+        return this.iconId;
+    }
+
     public ItemStack getIcon() {
-        return this.icon.copy();
+        if (this.iconId.isEmpty()) {
+            return new ItemStack(Items.PAPER);
+        }
+        try {
+            return JsonCodecs.ITEM_STACK_CODEC.parse(com.mojang.serialization.JsonOps.INSTANCE,
+                    new com.google.gson.JsonPrimitive(this.iconId)).getOrThrow();
+        } catch (Exception e) {
+            return new ItemStack(Items.PAPER);
+        }
     }
 
     public List<Identifier> getSubQuests() {
@@ -289,7 +305,7 @@ public abstract class QuestBase implements Comparable<QuestBase> {
 
         protected EntityPredicate unlockCondition = null;
 
-        protected ItemStack icon = new ItemStack(Items.PAPER);
+        protected String iconId = "";
 
         protected Visibility visibility = Visibility.DEFAULT;
 
@@ -324,7 +340,18 @@ public abstract class QuestBase implements Comparable<QuestBase> {
         }
 
         public T withIcon(ItemStack stack) {
-            this.icon = stack;
+            if (!stack.isEmpty()) {
+                JsonCodecs.ITEM_STACK_CODEC.encodeStart(com.mojang.serialization.JsonOps.INSTANCE, stack)
+                    .result()
+                    .filter(e -> e.isJsonPrimitive())
+                    .map(e -> e.getAsString())
+                    .ifPresent(id -> this.iconId = id);
+            }
+            return this.asThis();
+        }
+
+        public T withIconId(String itemId) {
+            this.iconId = itemId == null ? "" : itemId;
             return this.asThis();
         }
 
